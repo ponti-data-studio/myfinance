@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="MyFinance by Ponti Data ID">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="MyFinance">
+<meta property="og:description" content="Your Personal Financial Control Center.">
+<meta property="og:image" content="./icons/icon-512.png">
+
+<title>MyFinance</title>
+
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1769AA">
+<meta name="application-name" content="MyFinance">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MyFinance">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+
+<style>
+  :root{
+    --bg:#F6F9FC; --surface:#FFFFFF; --border:#E2E8F0;
+    --primary:#1769AA; --primary-dark:#0D47A1; --primary-light:#EAF3FB;
+    --text:#1E293B; --muted:#64748B; --danger:#DC2626;
+    --shadow:0 1px 2px rgba(15,40,80,.04),0 6px 20px rgba(15,40,80,.06);
+    --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-tap-highlight-color:transparent}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  #stage{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--surface)}
+  #app{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+
+  .screen{position:fixed;inset:0;display:grid;place-items:center;overflow-y:auto;background:var(--bg);
+    padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+  .box{width:100%;max-width:340px;display:grid;gap:18px;text-align:center}
+  .logo{width:88px;height:88px;border-radius:24px;margin:0 auto;display:block;background:#fff;border:1px solid var(--border);box-shadow:var(--shadow)}
+  h1{font-size:24px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .btn{min-height:48px;padding:0 18px;border-radius:12px;font-weight:600;background:var(--primary);color:#fff}
+  .btn:active{background:var(--primary-dark)}
+  .btn.soft{background:var(--primary-light);color:var(--primary-dark)}
+  .link{color:var(--primary);font-weight:600;font-size:14px;min-height:40px}
+
+  #gate{z-index:80}
+  #gate label{display:block;text-align:left;font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px}
+  #gate input{width:100%;min-height:48px;padding:10px 13px;font-size:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+  #gate input:focus{outline:2px solid var(--primary);outline-offset:-1px}
+  .err{color:var(--danger);font-size:13px;text-align:left;margin-top:8px}
+
+  #splash{z-index:50;transition:opacity .3s}
+  #splash.out{opacity:0;pointer-events:none}
+  .spinner{width:26px;height:26px;margin:0 auto;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(1turn)}}
+
+  #offline{z-index:55}
+
+  #help{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;display:flex;align-items:center;gap:8px;
+    padding:8px 8px 8px 16px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(15,40,80,.18);font-size:14px}
+  #help span{flex:1}
+  .x{width:40px;height:40px;font-size:22px;color:var(--muted)}
+
+  #install{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,18,34,.5);animation:fade .15s}
+  .card{width:100%;max-width:420px;padding:24px 20px calc(20px + env(safe-area-inset-bottom));background:var(--surface);border-radius:22px 22px 0 0;display:grid;gap:16px;text-align:center;animation:up .22s cubic-bezier(.2,.8,.3,1)}
+  .card h2{font-size:18px}
+  .card .logo{width:64px;height:64px;border-radius:18px}
+  .card p{color:var(--muted);font-size:14px;line-height:1.55}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @keyframes fade{from{opacity:0}}
+  @keyframes up{from{transform:translateY(40px)}}
+  @media (min-width:560px){#install{align-items:center;padding:20px}.card{border-radius:22px}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}.spinner{animation-duration:2s!important}}
+</style>
+</head>
+<body>
+
+<div id="stage"><iframe id="app" title="MyFinance" allow="clipboard-write; fullscreen"></iframe></div>
+
+<main id="splash" class="screen" hidden>
+  <div class="box">
+    <img class="logo" src="./icons/icon-192.png" alt="">
+    <div><h1>MyFinance</h1><div class="sub">by Ponti Data ID</div></div>
+    <div class="spinner" role="status" aria-label="Memuat"></div>
+  </div>
+</main>
+
+<main id="offline" class="screen" hidden>
+  <div class="box">
+    <img class="logo" src="./icons/icon-192.png" alt="">
+    <div><h1>Tidak ada internet</h1><div class="sub">Aplikasi terbuka otomatis saat online.</div></div>
+    <button id="retry" class="btn" type="button">Coba lagi</button>
+  </div>
+</main>
+
+<main id="gate" class="screen" hidden>
+  <form id="gateForm" class="box" novalidate>
+    <img class="logo" src="./icons/icon-192.png" alt="">
+    <div><h1>MyFinance</h1><div class="sub">by Ponti Data ID</div></div>
+    <div>
+      <label for="gateInput">ID atau link Web App</label>
+      <input id="gateInput" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <p id="gateError" class="err" role="alert" hidden></p>
+    </div>
+    <button class="btn" type="submit">Lanjutkan</button>
+    <button id="gateCancel" class="link" type="button" hidden>Batal</button>
+  </form>
+</main>
+
+<div id="help" role="status" hidden>
+  <span>Aplikasi tidak muncul?</span>
+  <button id="helpChange" class="link" type="button">Ganti ID</button>
+  <button id="helpClose" class="x" type="button" aria-label="Tutup">&times;</button>
+</div>
+
+<div id="install" role="dialog" aria-modal="true" aria-labelledby="installTitle" hidden>
+  <div class="card">
+    <img class="logo" src="./icons/icon-192.png" alt="">
+    <h2 id="installTitle">Pasang MyFinance?</h2>
+    <p id="installText" hidden>Ketuk <b>Bagikan</b> di Safari, lalu <b>Tambah ke Layar Utama</b>.</p>
+    <div class="two">
+      <button id="installLater" class="btn soft" type="button">Nanti</button>
+      <button id="installOk" class="btn" type="button">Pasang</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Opsional: isi ID deployment (AKfycb...) agar layar ID tidak ditampilkan */
+  var DEFAULT_ID = '';
+  var KEY = 'myfinance_web_app_id';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var show = function (id, on) { $(id).hidden = !on; };
+  var frame = $('app');
+  var loaded = false;   /* iframe sudah pernah diisi */
+  var ready = false;    /* aplikasi mengabarkan sudah tampil */
+  var timers = [];
+
+  /* ---------------------------------------------------------- ID WEB APP */
+  function parseId(raw) {
+    var v = String(raw || '').trim();
+    var m = v.match(/\/s\/([\w-]+)\/(?:exec|dev)/);
+    var id = m ? m[1] : v;
+    return /^AKfycb[\w-]{20,200}$/.test(id) ? id : '';
+  }
+  function getId() {
+    try { return parseId(localStorage.getItem(KEY)) || parseId(DEFAULT_ID); } catch (e) { return parseId(DEFAULT_ID); }
+  }
+  function openGate() {
+    show('help', false);
+    show('gateError', false);
+    show('gateCancel', loaded);
+    $('gateInput').value = getId();
+    show('gate', true);
+    $('gateInput').focus();
+  }
+  $('gateForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var id = parseId($('gateInput').value);
+    if (!id) {
+      $('gateError').textContent = 'ID tidak valid. Tempel link Web App yang diakhiri /exec.';
+      return show('gateError', true);
+    }
+    try { localStorage.setItem(KEY, id); } catch (x) { /* penyimpanan diblokir: berlaku untuk sesi ini */ }
+    show('gate', false);
+    start(id);
+    offerInstall();
+  });
+  $('gateCancel').addEventListener('click', function () { show('gate', false); offerInstall(); });
+
+  /* ---------------------------------------------------------- MEMUAT APLIKASI */
+  var currentId = '';
+  function start(id) {
+    currentId = id;
+    if (!navigator.onLine) { loaded = false; show('splash', false); return show('offline', true); }
+    timers.forEach(clearTimeout);
+    ready = false; loaded = true;
+    show('offline', false); show('help', false);
+    $('splash').classList.remove('out');
+    show('splash', true);
+    frame.src = 'https://script.google.com/macros/s/' + id + '/exec';
+    timers = [
+      setTimeout(hideSplash, 12000),
+      setTimeout(function () { if (!ready && $('gate').hidden) show('help', true); }, 15000)
+    ];
+  }
+  function hideSplash() {
+    $('splash').classList.add('out');
+    setTimeout(function () { if ($('splash').classList.contains('out')) show('splash', false); }, 300);
+  }
+  addEventListener('message', function (e) {
+    if (!e.data || e.data.type !== 'myfinance-ready' || !/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin)) return;
+    ready = true;
+    show('help', false);
+    hideSplash();
+  });
+  $('helpChange').addEventListener('click', openGate);
+  $('helpClose').addEventListener('click', function () { show('help', false); });
+
+  /* ---------------------------------------------------------- OFFLINE
+     Aplikasi yang sudah terbuka TIDAK dimuat ulang saat koneksi putus:
+     MyFinance tetap mencatat dari IndexedDB dan menyinkronkan sendiri. */
+  function retry() { if (!loaded && currentId && navigator.onLine) start(currentId); }
+  addEventListener('online', retry);
+  $('retry').addEventListener('click', retry);
+
+  /* ---------------------------------------------------------- PASANG APLIKASI */
+  var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var prompt = null, offered = false;
+  function offerInstall() {
+    if (standalone || offered || !$('gate').hidden || !(prompt || ios)) return;
+    offered = true;
+    show('installText', !prompt);
+    $('installOk').textContent = prompt ? 'Pasang' : 'Mengerti';
+    show('install', true);
+  }
+  function closeInstall() { show('install', false); }
+  $('installLater').addEventListener('click', closeInstall);
+  $('install').addEventListener('click', function (e) { if (e.target === this) closeInstall(); });
+  $('installOk').addEventListener('click', function () {
+    closeInstall();
+    if (prompt) { prompt.prompt(); prompt = null; }
+  });
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); prompt = e; setTimeout(offerInstall, 1500); });
+  addEventListener('appinstalled', closeInstall);
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') closeInstall(); });
+  if (ios) setTimeout(offerInstall, 1500);
+
+  /* ---------------------------------------------------------- MULAI */
+  if ('serviceWorker' in navigator) {
+    addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function (e) { console.warn('Service worker gagal:', e); });
+    });
+  }
+  var change = /[?&]ganti-id\b/.test(location.search);
+  if (change) history.replaceState(null, '', location.pathname);
+  var id = getId();
+  if (id && !change) start(id); else openGate();
+})();
+</script>
+</body>
+</html>
